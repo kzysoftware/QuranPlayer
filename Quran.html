@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Quran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F3F4F6;
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-strong: rgba(255, 255, 255, 0.92);
+      --glass-pressed: rgba(235, 236, 240, 0.95);
+      --ink: #111216;
+      --ink-secondary: #5A5E6A;
+      --ink-tertiary: #8A8F9D;
+      --line: rgba(17, 18, 22, 0.08);
+      --line-strong: rgba(17, 18, 22, 0.16);
+      --shadow-soft: 0 2px 8px rgba(17, 18, 22, 0.03), 0 12px 32px rgba(17, 18, 22, 0.05);
+      --shadow-pop: 0 20px 56px rgba(17, 18, 22, 0.14), 0 2px 8px rgba(17, 18, 22, 0.05);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 90% 60% at 50% -10%, rgba(255, 255, 255, 0.95) 0%, rgba(243, 244, 246, 0) 65%),
+        radial-gradient(circle at 85% 90%, rgba(218, 221, 228, 0.55) 0%, transparent 50%),
+        radial-gradient(circle at 12% 82%, rgba(226, 228, 234, 0.5) 0%, transparent 45%);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 680px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    /* Compact Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      padding: 2px 4px;
+    }
+
+    .wordmark {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(17, 18, 22, 0.04);
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn.connected {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .bt-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      opacity: 0.45;
+    }
+
+    .icon-btn.connected .bt-dot {
+      background: currentColor;
+      opacity: 1;
+    }
+
+    /* Tight Selector Stack (zero wasted vertical gap) */
+    .selectors {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .field {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-tertiary);
+      padding-left: 8px;
+    }
+
+    .combobox-control {
+      position: relative;
+      width: 100%;
+    }
+
+    .combobox-input {
+      width: 100%;
+      height: 60px;
+      padding: 0 50px 0 18px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: clamp(1.2rem, 3.4vw, 1.45rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+
+    .combobox-input:focus {
+      outline: none;
+      background: var(--glass-strong);
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(17, 18, 22, 0.06), var(--shadow-soft);
+    }
+
+    .combobox-chevron {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+
+    .field.open .combobox-chevron {
+      transform: translateY(-50%) rotate(180deg);
+    }
+
+    /* Compact Icon-Only Previous / Next Row */
+    .track-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      padding: 2px 2px;
+    }
+
+    .track-icon-btn {
+      width: 52px;
+      height: 46px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(17, 18, 22, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      transition: background 0.14s, transform 0.1s;
+    }
+
+    .track-icon-btn:active:not(:disabled) {
+      background: var(--glass-pressed);
+      transform: scale(0.94);
+    }
+
+    .track-icon-btn:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+
+    .track-status {
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink-tertiary);
+    }
+
+    /* Giant Boxed Play / Pause Pad — expands to fill ALL remaining vertical space */
+    .play-box {
+      flex: 1 1 auto;
+      min-height: 200px;
+      width: 100%;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--line-strong);
+      background: var(--glass-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    }
+
+
+    .play-box:active {
+      transform: scale(0.988);
+    }
+
+    .play-icon {
+      position: relative;
+      z-index: 1;
+      width: clamp(68px, 13vh, 112px);
+      height: clamp(68px, 13vh, 112px);
+      transition: transform 0.15s ease;
+    }
+
+    .play-box:active .play-icon {
+      transform: scale(0.93);
+    }
+
+    /* Full-height Dropdown Modal Sheet (tracks mobile visualViewport above keyboard) */
+    .dropdown-popover {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(640px, calc(100vw - 24px));
+      top: 12px;
+      bottom: 12px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-pop);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .dropdown-popover.hidden {
+      display: none;
+    }
+
+    .pop-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .pop-search {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: rgba(243, 244, 246, 0.8);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 500;
+    }
+
+    .pop-search:focus {
+      outline: none;
+      background: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .pop-close {
+      height: 46px;
+      width: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pop-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .pop-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pop-option {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      text-align: left;
+      padding: 15px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      transition: background 0.1s;
+    }
+
+    .pop-option:hover, .pop-option:focus-visible {
+      background: rgba(17, 18, 22, 0.045);
+      outline: none;
+    }
+
+    .pop-option.selected {
+      background: rgba(17, 18, 22, 0.08);
+    }
+
+    .pop-opt-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .pop-empty {
+      padding: 32px 16px;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--ink-tertiary);
+    }
+
+    /* Settings Sheet */
+    .settings-sheet {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(440px, calc(100vw - 28px));
+      background: var(--glass-strong);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-pop);
+      z-index: 60;
+      overflow: hidden;
+    }
+
+    .settings-sheet.hidden {
+      display: none;
+    }
+
+    .settings-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .settings-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .settings-body {
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .setting-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-tertiary);
+      padding-left: 2px;
+    }
+
+    .setting-select {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: rgba(243, 244, 246, 0.75);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .setting-select:focus {
+      outline: none;
+      border-color: var(--ink);
+      background: #FFFFFF;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(243, 244, 246, 0.65);
+    }
+
+    .setting-row-title {
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .toggle-btn {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: #FFFFFF;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.16s, border-color 0.16s;
+      padding: 0;
+    }
+
+    .toggle-btn[aria-checked="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .toggle-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--ink);
+      transition: transform 0.16s ease, background 0.16s;
+    }
+
+    .toggle-btn[aria-checked="true"] .toggle-knob {
+      transform: translateX(20px);
+      background: #FFFFFF;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 18, 22, 0.18);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 40;
+    }
+
+    .backdrop.hidden {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 999px;
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="backdrop" class="backdrop hidden"></div>
+
+  <div class="app">
+    <header class="header">
+      <div class="wordmark">
+        <span>Quran</span>
+      </div>
+      <div class="header-actions">
+        <button id="btBtn" type="button" class="icon-btn" aria-label="Bluetooth" title="Bluetooth">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/>
+          </svg>
+          <span class="bt-dot" aria-hidden="true"></span>
+        </button>
+
+        <button id="settingsBtn" type="button" class="icon-btn" aria-label="Settings" title="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="selectors" aria-label="Surah and Ayah selection">
+      <div id="surahField" class="field">
+        <label for="surahTrigger" class="field-label">Surah</label>
+        <div class="combobox-control">
+          <input
+            id="surahTrigger"
+            type="text"
+            readonly
+            class="combobox-input"
+            value="1. Al-Fatihah"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+          />
+          <button id="surahChevron" type="button" class="combobox-chevron" aria-label="Open Surah list">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="ayahField" class="field">
+        <label for="ayahTrigger" class="field-label">Ayah</label>
+        <div class="combobox-control">
+          <input
+            id="ayahTrigger"
+            type="text"
+            readonly
+            class="combobox-input"
+            value="1"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+          />
+          <button id="ayahChevron" type="button" class="combobox-chevron" aria-label="Open Ayah list">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="track-bar" aria-label="Track controls">
+      <button id="prevBtn" type="button" class="track-icon-btn" aria-label="Previous Ayah" title="Previous">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+        </svg>
+      </button>
+
+      <span id="trackStatus" class="track-status">1:1</span>
+
+      <button id="nextBtn" type="button" class="track-icon-btn" aria-label="Next Ayah" title="Next">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M16 18h2V6h-2zM6 18l8.5-6L6 6z"/>
+        </svg>
+      </button>
+    </nav>
+
+    <!-- Expansive Boxed Minimalist Play / Pause Pad (fills all remaining height) -->
+    <button id="playBtn" type="button" class="play-box" aria-label="Play" title="Play / Pause">
+      <svg id="playIcon" class="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+      <svg id="pauseIcon" class="play-icon hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Full-height Dropdown Modal Sheet -->
+  <div id="popover" class="dropdown-popover hidden" role="dialog" aria-modal="true" aria-label="Select">
+    <div class="pop-header">
+      <input id="popSearch" type="search" class="pop-search" placeholder="Search Surah" autocomplete="off" />
+      <button id="popClose" type="button" class="pop-close" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div id="popList" class="pop-list" role="listbox"></div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsSheet" class="settings-sheet hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="settings-head">
+      <h2 class="settings-title">Settings</h2>
+      <button id="settingsClose" type="button" class="pop-close" style="height:36px;width:36px;" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-group">
+        <label for="qariSelect" class="setting-label">Qari</label>
+        <select id="qariSelect" class="setting-select">
+          <option value="none">None</option>
+          <option value="Abdul_Basit_Mujawwad_128kbps">Abdul Basit (Mujawwad)</option>
+          <option value="Abdul_Basit_Murattal_192kbps">Abdul Basit (Murattal)</option>
+          <option value="Husary_128kbps_Mujawwad">Al-Husary (Mujawwad)</option>
+          <option value="Husary_128kbps">Al-Husary (Murattal)</option>
+          <option value="Minshawy_Mujawwad_192kbps">Al-Minshawy (Mujawwad)</option>
+          <option value="Minshawy_Teacher_128kbps">Al-Minshawy (Teacher)</option>
+          <option value="Alafasy_128kbps">Mishary Rashid Alafasy</option>
+          <option value="MaherAlMuaiqly128kbps">Maher Al-Muaiqly</option>
+          <option value="Abdurrahmaan_As-Sudais_192kbps">Abdur-Rahman As-Sudais</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label for="urduSelect" class="setting-label">Urdu Translation</label>
+        <select id="urduSelect" class="setting-select">
+          <option value="none">None</option>
+          <option value="translations/urdu_shamshad_ali_khan_46kbps">Shamshad Ali Khan</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-row-title">Pause after every Ayah</span>
+        <button id="pauseEveryToggle" type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Pause after every Ayah">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-row-title">Keep screen on</span>
+        <button id="wakeToggle" type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Keep screen on">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="quranAudio" preload="auto" playsinline></audio>
+
+  <script>
+    const SURAHS = [
+      [1, "Al-Fatihah", 7], [2, "Al-Baqarah", 286], [3, "Ali 'Imran", 200],
+      [4, "An-Nisa", 176], [5, "Al-Ma'idah", 120], [6, "Al-An'am", 165],
+      [7, "Al-A'raf", 206], [8, "Al-Anfal", 75], [9, "At-Tawbah", 129],
+      [10, "Yunus", 109], [11, "Hud", 123], [12, "Yusuf", 111],
+      [13, "Ar-Ra'd", 43], [14, "Ibrahim", 52], [15, "Al-Hijr", 99],
+      [16, "An-Nahl", 128], [17, "Al-Isra", 111], [18, "Al-Kahf", 110],
+      [19, "Maryam", 98], [20, "Taha", 135], [21, "Al-Anbya", 112],
+      [22, "Al-Hajj", 78], [23, "Al-Mu'minun", 118], [24, "An-Nur", 64],
+      [25, "Al-Furqan", 77], [26, "Ash-Shu'ara", 227], [27, "An-Naml", 93],
+      [28, "Al-Qasas", 88], [29, "Al-'Ankabut", 69], [30, "Ar-Rum", 60],
+      [31, "Luqman", 34], [32, "As-Sajdah", 30], [33, "Al-Ahzab", 73],
+      [34, "Saba", 54], [35, "Fatir", 45], [36, "Ya-Sin", 83],
+      [37, "As-Saffat", 182], [38, "Sad", 88], [39, "Az-Zumar", 75],
+      [40, "Ghafir", 85], [41, "Fussilat", 54], [42, "Ash-Shuraa", 53],
+      [43, "Az-Zukhruf", 89], [44, "Ad-Dukhan", 59], [45, "Al-Jathiyah", 37],
+      [46, "Al-Ahqaf", 35], [47, "Muhammad", 38], [48, "Al-Fath", 29],
+      [49, "Al-Hujurat", 18], [50, "Qaf", 45], [51, "Adh-Dhariyat", 60],
+      [52, "At-Tur", 49], [53, "An-Najm", 62], [54, "Al-Qamar", 55],
+      [55, "Ar-Rahman", 78], [56, "Al-Waqi'ah", 96], [57, "Al-Hadid", 29],
+      [58, "Al-Mujadila", 22], [59, "Al-Hashr", 24], [60, "Al-Mumtahanah", 13],
+      [61, "As-Saf", 14], [62, "Al-Jumu'ah", 11], [63, "Al-Munafiqun", 11],
+      [64, "At-Taghabun", 18], [65, "At-Talaq", 12], [66, "At-Tahrim", 12],
+      [67, "Al-Mulk", 30], [68, "Al-Qalam", 52], [69, "Al-Haqqah", 52],
+      [70, "Al-Ma'arij", 44], [71, "Nuh", 28], [72, "Al-Jinn", 28],
+      [73, "Al-Muzzammil", 20], [74, "Al-Muddaththir", 56], [75, "Al-Qiyamah", 40],
+      [76, "Al-Insan", 31], [77, "Al-Mursalat", 50], [78, "An-Naba", 40],
+      [79, "An-Nazi'at", 46], [80, "Abasa", 42], [81, "At-Takwir", 29],
+      [82, "Al-Infitar", 19], [83, "Al-Mutaffifin", 36], [84, "Al-Inshiqaq", 25],
+      [85, "Al-Buruj", 22], [86, "At-Tariq", 17], [87, "Al-A'la", 19],
+      [88, "Al-Ghashiyah", 26], [89, "Al-Fajr", 30], [90, "Al-Balad", 20],
+      [91, "Ash-Shams", 15], [92, "Al-Layl", 21], [93, "Ad-Duhaa", 11],
+      [94, "Ash-Sharh", 8], [95, "At-Tin", 8], [96, "Al-'Alaq", 19],
+      [97, "Al-Qadr", 5], [98, "Al-Bayyinah", 8], [99, "Az-Zalzalah", 8],
+      [100, "Al-'Adiyat", 11], [101, "Al-Qari'ah", 11], [102, "At-Takathur", 8],
+      [103, "Al-'Asr", 3], [104, "Al-Humazah", 9], [105, "Al-Fil", 5],
+      [106, "Quraysh", 4], [107, "Al-Ma'un", 7], [108, "Al-Kawthar", 3],
+      [109, "Al-Kafirun", 6], [110, "An-Nasr", 3], [111, "Al-Masad", 5],
+      [112, "Al-Ikhlas", 4], [113, "Al-Falaq", 5], [114, "An-Nas", 6]
+    ].map(([id, name, count]) => ({ id, name, count }));
+
+    const ALT_SPELLINGS = {
+      1: ["fatiha", "fateha", "fatiah", "al fatiha"],
+      2: ["bakara", "baqara", "bakra", "baqra"],
+      3: ["al imran", "ale imran", "aal imran", "imran"],
+      4: ["nissa", "nisha", "nisaa"],
+      5: ["maida", "mayda", "maidah"],
+      9: ["tawba", "tauba", "toba", "tobah"],
+      10: ["younus", "younis", "yunis", "yonus"],
+      11: ["hood", "huud"],
+      12: ["yousuf", "yousef", "yusef", "yusaf", "yousaf"],
+      14: ["ibraheem", "ebraheem", "ebrahim"],
+      17: ["israa", "bani israel", "bani israil"],
+      18: ["kahaf", "kahfa", "kahff"],
+      19: ["mariam", "marium", "maryum"],
+      20: ["ta ha", "taaha"],
+      21: ["anbiya", "ambiya", "anbyaa"],
+      24: ["noor", "nuur"],
+      32: ["sajda", "sajdah"],
+      36: ["yaseen", "yasin", "ya seen"],
+      37: ["saffat", "saaffat", "safat"],
+      38: ["saad", "swad"],
+      40: ["gafir", "mumin", "momin"],
+      41: ["ha meem", "hamim", "sajdah"],
+      42: ["shura", "shoora"],
+      47: ["mohammad", "mohammed", "muhammed"],
+      48: ["fatah", "fateh", "al fatah", "fath"],
+      49: ["hujrat", "hujraat"],
+      50: ["qaaf", "kaaf"],
+      55: ["rehman", "rahmaan", "rehmaan"],
+      56: ["waqia", "waqiah", "waqiya", "waqiyah", "wakiah"],
+      62: ["juma", "jumma", "jumuah", "jumah"],
+      67: ["mulak", "molk"],
+      71: ["nooh", "nuuh"],
+      73: ["muzammil", "muzzamil", "muzamil"],
+      74: ["mudassir", "mudathir", "muddaththir"],
+      76: ["dahr", "insaan"],
+      78: ["amma", "nabaa"],
+      87: ["aala", "ala"],
+      93: ["duha", "zuha", "zuhaa"],
+      94: ["inshirah", "alam nashrah", "nashrah"],
+      95: ["teen", "tiin"],
+      97: ["qadar", "qadir", "kadar"],
+      99: ["zalzala", "zilzal", "zilzaal"],
+      103: ["asar", "asir"],
+      105: ["feel", "fiil"],
+      106: ["quraish", "kuraish", "koreish"],
+      108: ["kausar", "kawtar", "kawsar", "kauser"],
+      109: ["kafiroon", "kafiron"],
+      111: ["lahab", "masad"],
+      112: ["ikhlaas", "iklas", "ekhlas", "qul"],
+      113: ["falak", "falaq"],
+      114: ["naas", "nass"]
+    };
+
+    function stripArticle(str) {
+      return str.replace(/^(ash|adh|al|an|as|at|ad|ar|az)/, "");
+    }
+
+    function phoneticKey(str) {
+      let s = String(str || "").toLowerCase().replace(/['’`\-_.\s]/g, "");
+      s = stripArticle(s);
+      return s
+        .replace(/ou|oo|uw|uu/g, "u")
+        .replace(/ee|ie|ea|ii/g, "i")
+        .replace(/aa/g, "a")
+        .replace(/ah$/g, "a")
+        .replace(/ph/g, "f")
+        .replace(/kh/g, "k")
+        .replace(/gh/g, "g")
+        .replace(/dh/g, "z")
+        .replace(/sh/g, "s")
+        .replace(/q/g, "k")
+        .replace(/w|v/g, "w")
+        .replace(/o/g, "u")
+        .replace(/e/g, "i")
+        .replace(/(.)\1+/g, "$1");
+    }
+
+    // Consonant skeleton ignores inserted/omitted transliteration vowels (e.g. "fatah" == "fath", "fajar" == "fajr")
+    function consonantSkeleton(str) {
+      let s = String(str || "").toLowerCase().replace(/['’`\-_.\s]/g, "");
+      s = stripArticle(s);
+      return s
+        .replace(/ph/g, "f")
+        .replace(/kh/g, "k")
+        .replace(/gh/g, "g")
+        .replace(/sh/g, "s")
+        .replace(/dh|th/g, "t")
+        .replace(/q/g, "k")
+        .replace(/w|v/g, "w")
+        .replace(/ah$/g, "")
+        .replace(/[aeiouy]/g, "")
+        .replace(/(.)\1+/g, "$1");
+    }
+
+    function cleanRaw(str) {
+      return String(str || "").toLowerCase().replace(/['’`\-_.\s]/g, "");
+    }
+
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      if (!a.length) return b.length;
+      if (!b.length) return a.length;
+      const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+      for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+      for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[a.length][b.length];
+    }
+
+    function scoreSurah(surah, rawQuery) {
+      const qRaw = cleanRaw(rawQuery);
+      if (!qRaw) return 100 - surah.id * 0.01;
+      const idStr = String(surah.id);
+      if (idStr === qRaw) return 1000;
+      if (/^\d+$/.test(qRaw) && idStr.startsWith(qRaw)) return 850 - surah.id * 0.01;
+
+      const qNoArt = stripArticle(qRaw);
+      const qPhon = phoneticKey(rawQuery);
+      const qSkel = consonantSkeleton(rawQuery);
+      const candidates = [surah.name, ...(ALT_SPELLINGS[surah.id] || [])];
+      let best = 0;
+      for (const cand of candidates) {
+        const cRaw = cleanRaw(cand);
+        const cNoArt = stripArticle(cRaw);
+        const cPhon = phoneticKey(cand);
+        const cSkel = consonantSkeleton(cand);
+
+        if (cRaw === qRaw || (qNoArt && cNoArt === qNoArt)) best = Math.max(best, 980);
+        else if (qPhon.length >= 2 && cPhon === qPhon) best = Math.max(best, 940);
+        else if (qSkel.length >= 2 && cSkel === qSkel) best = Math.max(best, 910);
+        else if (cRaw.startsWith(qRaw) || (qNoArt.length >= 2 && cNoArt.startsWith(qNoArt))) best = Math.max(best, 880);
+        else if (qPhon.length >= 2 && cPhon.startsWith(qPhon)) best = Math.max(best, 840);
+        else if (qSkel.length >= 3 && cSkel.startsWith(qSkel)) best = Math.max(best, 800);
+        else if (cRaw.includes(qRaw)) best = Math.max(best, 760);
+        else if (qPhon.length >= 2 && cPhon.includes(qPhon)) best = Math.max(best, 720);
+        else if (qPhon.length >= 3 && cPhon.length >= 3) {
+          const dist = levenshtein(qPhon, cPhon);
+          const maxAllowed = qPhon.length <= 4 ? 1 : qPhon.length <= 7 ? 2 : 3;
+          if (dist <= maxAllowed) best = Math.max(best, 680 - dist * 120);
+        }
+      }
+      return best;
+    }
+
+    // --- BLUETOOTH CONFIG ---
+    const BLE_OPTIONAL_SERVICES = [
+      "0000ffe0-0000-1000-8000-00805f9b34fb",
+      "0000fff0-0000-1000-8000-00805f9b34fb",
+      "0000fee0-0000-1000-8000-00805f9b34fb",
+      "0000ae00-0000-1000-8000-00805f9b34fb",
+      "0000ff00-0000-1000-8000-00805f9b34fb",
+      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
+    ];
+    const BLE_WRITE_CHAR_UUID = null;
+
+    const SPEAKER_PROTOCOL = {
+      encodePlay: () => new Uint8Array([0x01]),
+      encodePause: () => new Uint8Array([0x02]),
+      encodePrev: () => new Uint8Array([0x03]),
+      encodeNext: () => new Uint8Array([0x04]),
+      encodeSelect: (surahId, ayahNum) => new Uint8Array([
+        0x10,
+        surahId & 0xff,
+        (ayahNum >> 8) & 0xff,
+        ayahNum & 0xff
+      ])
+    };
+
+    const STORAGE_KEY = "quran_app_v6";
+
+    const state = {
+      surahId: 1,
+      ayah: 1,
+      playing: false,
+      phase: "arabic",
+      openMode: null,
+      qari: "Abdul_Basit_Mujawwad_128kbps",
+      urdu: "none",
+      pauseEveryAyah: false,
+      keepScreenOn: false,
+      wakeLock: null,
+      bleDevice: null,
+      bleChar: null
+    };
+
+    const el = {
+      toast: document.getElementById("toast"),
+      backdrop: document.getElementById("backdrop"),
+      btBtn: document.getElementById("btBtn"),
+      settingsBtn: document.getElementById("settingsBtn"),
+      settingsSheet: document.getElementById("settingsSheet"),
+      settingsClose: document.getElementById("settingsClose"),
+      qariSelect: document.getElementById("qariSelect"),
+      urduSelect: document.getElementById("urduSelect"),
+      pauseEveryToggle: document.getElementById("pauseEveryToggle"),
+      wakeToggle: document.getElementById("wakeToggle"),
+      surahField: document.getElementById("surahField"),
+      ayahField: document.getElementById("ayahField"),
+      surahTrigger: document.getElementById("surahTrigger"),
+      ayahTrigger: document.getElementById("ayahTrigger"),
+      surahChevron: document.getElementById("surahChevron"),
+      ayahChevron: document.getElementById("ayahChevron"),
+      popover: document.getElementById("popover"),
+      popSearch: document.getElementById("popSearch"),
+      popClose: document.getElementById("popClose"),
+      popList: document.getElementById("popList"),
+      prevBtn: document.getElementById("prevBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      trackStatus: document.getElementById("trackStatus"),
+      playBtn: document.getElementById("playBtn"),
+      playIcon: document.getElementById("playIcon"),
+      pauseIcon: document.getElementById("pauseIcon"),
+      audio: document.getElementById("quranAudio")
+    };
+
+    let toastTimer = null;
+    let pendingAutoTimer = null;
+    let pendingTickTimer = null;
+    let pendingSecondsLeft = 0;
+
+    function clearPendingAutoPlay() {
+      if (pendingAutoTimer) {
+        clearTimeout(pendingAutoTimer);
+        pendingAutoTimer = null;
+      }
+      if (pendingTickTimer) {
+        clearInterval(pendingTickTimer);
+        pendingTickTimer = null;
+      }
+      pendingSecondsLeft = 0;
+    }
+
+    function scheduleAutoPlayAfterSelection(surahId, ayahNum) {
+      clearPendingAutoPlay();
+      const s = getSurah(surahId);
+      state.surahId = s.id;
+      state.ayah = Math.max(1, Math.min(s.count, ayahNum));
+      state.phase = state.qari !== "none" ? "arabic" : "urdu";
+      el.audio.pause();
+      el.audio.currentTime = 0;
+      state.playing = false;
+      save();
+      pendingSecondsLeft = 3;
+      updateUI();
+
+      pendingTickTimer = setInterval(() => {
+        pendingSecondsLeft -= 1;
+        if (pendingSecondsLeft > 0) {
+          el.trackStatus.textContent = `${s.id}:${state.ayah} • ${pendingSecondsLeft}s`;
+        } else {
+          clearInterval(pendingTickTimer);
+          pendingTickTimer = null;
+        }
+      }, 1000);
+
+      pendingAutoTimer = setTimeout(() => {
+        clearPendingAutoPlay();
+        playCurrentSelection();
+      }, 3000);
+    }
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1900);
+    }
+
+    function pad3(n) {
+      return String(n).padStart(3, "0");
+    }
+
+    function getAudioUrl(surahId, ayahNum, phase) {
+      const folder = phase === "urdu" ? state.urdu : state.qari;
+      if (!folder || folder === "none") return null;
+      return `https://everyayah.com/data/${folder}/${pad3(surahId)}${pad3(ayahNum)}.mp3`;
+    }
+
+    function isBleConnected() {
+      return Boolean(state.bleDevice && state.bleDevice.gatt && state.bleDevice.gatt.connected && state.bleChar);
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          surahId: state.surahId,
+          ayah: state.ayah,
+          qari: state.qari,
+          urdu: state.urdu,
+          pauseEveryAyah: state.pauseEveryAyah,
+          keepScreenOn: state.keepScreenOn
+        }));
+      } catch (e) {}
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d && d.surahId >= 1 && d.surahId <= 114) {
+          state.surahId = d.surahId;
+          const s = getSurah(state.surahId);
+          state.ayah = Math.max(1, Math.min(s.count, d.ayah || 1));
+        }
+        if (d && typeof d.qari === "string" && Array.from(el.qariSelect.options).some(o => o.value === d.qari)) {
+          state.qari = d.qari;
+        }
+        if (d && typeof d.urdu === "string" && Array.from(el.urduSelect.options).some(o => o.value === d.urdu)) {
+          state.urdu = d.urdu;
+        }
+        if (d && typeof d.pauseEveryAyah === "boolean") state.pauseEveryAyah = d.pauseEveryAyah;
+        if (d && typeof d.keepScreenOn === "boolean") state.keepScreenOn = d.keepScreenOn;
+      } catch (e) {}
+    }
+
+    function getSurah(id) {
+      return SURAHS[id - 1] || SURAHS[0];
+    }
+
+    // --- SCREEN WAKE LOCK ---
+    async function acquireWakeLock() {
+      if (!state.keepScreenOn || !("wakeLock" in navigator) || state.wakeLock) return;
+      try {
+        const lock = await navigator.wakeLock.request("screen");
+        state.wakeLock = lock;
+        lock.addEventListener("release", () => { state.wakeLock = null; });
+      } catch (e) {}
+    }
+
+    async function releaseWakeLock() {
+      if (state.wakeLock) {
+        try { await state.wakeLock.release(); } catch (e) {}
+        state.wakeLock = null;
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.keepScreenOn) acquireWakeLock();
+    });
+
+    function updateUI() {
+      const s = getSurah(state.surahId);
+      el.surahTrigger.value = `${s.id}. ${s.name}`;
+      el.ayahTrigger.value = String(state.ayah);
+      el.qariSelect.value = state.qari;
+      el.urduSelect.value = state.urdu;
+      el.pauseEveryToggle.setAttribute("aria-checked", String(state.pauseEveryAyah));
+      el.wakeToggle.setAttribute("aria-checked", String(state.keepScreenOn));
+
+      el.prevBtn.disabled = (s.id === 1 && state.ayah === 1);
+      el.nextBtn.disabled = (s.id === 114 && state.ayah === s.count);
+      el.trackStatus.textContent = pendingSecondsLeft > 0 ? `${s.id}:${state.ayah} • ${pendingSecondsLeft}s` : `${s.id}:${state.ayah}`;
+
+      el.playBtn.classList.toggle("playing", state.playing);
+      el.playBtn.setAttribute("aria-label", state.playing ? "Pause" : "Play");
+      el.playIcon.classList.toggle("hidden", state.playing);
+      el.pauseIcon.classList.toggle("hidden", !state.playing);
+      updateMediaSession();
+    }
+
+    function updateBluetoothUI() {
+      const connected = Boolean(state.bleDevice && state.bleDevice.gatt && state.bleDevice.gatt.connected);
+      el.btBtn.classList.toggle("connected", connected);
+    }
+
+    async function sendBleCommand(bytes) {
+      if (!state.bleChar) return false;
+      try {
+        if (state.bleChar.properties.writeWithoutResponse) {
+          await state.bleChar.writeValueWithoutResponse(bytes);
+        } else {
+          await state.bleChar.writeValue(bytes);
+        }
+        return true;
+      } catch (e) {
+        showToast("BLE send failed");
+        return false;
+      }
+    }
+
+    async function connectBluetooth() {
+      if (!navigator.bluetooth) {
+        showToast("Open Settings for audio");
+        return;
+      }
+      if (state.bleDevice && state.bleDevice.gatt && state.bleDevice.gatt.connected) {
+        state.bleDevice.gatt.disconnect();
+        state.bleChar = null;
+        updateBluetoothUI();
+        showToast("Disconnected");
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_OPTIONAL_SERVICES
+        });
+        state.bleDevice = device;
+        device.addEventListener("gattserverdisconnected", () => {
+          state.bleChar = null;
+          updateBluetoothUI();
+          showToast("Disconnected");
+        });
+        const server = await device.gatt.connect();
+        let writable = null;
+        try {
+          const services = await server.getPrimaryServices();
+          for (const svc of services) {
+            const chars = await svc.getCharacteristics();
+            const match = BLE_WRITE_CHAR_UUID
+              ? chars.find(c => c.uuid.toLowerCase() === BLE_WRITE_CHAR_UUID.toLowerCase())
+              : chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+            if (match) {
+              writable = match;
+              break;
+            }
+          }
+        } catch (e) {}
+        state.bleChar = writable;
+        updateBluetoothUI();
+        showToast(writable ? "Connected" : "Connected (UUID needed)");
+      } catch (e) {
+        if (e && e.name !== "NotFoundError") showToast("Connection failed");
+      }
+    }
+
+    // --- AUDIO PLAYBACK ---
+    function startAudioPhase(phase) {
+      const url = getAudioUrl(state.surahId, state.ayah, phase);
+      if (!url) {
+        state.playing = false;
+        updateUI();
+        showToast("Select Qari or Urdu in Settings");
+        return;
+      }
+      state.phase = phase;
+      el.audio.src = url;
+      el.audio.load();
+      state.playing = true;
+      updateUI();
+      acquireWakeLock();
+      const p = el.audio.play();
+      if (p && typeof p.then === "function") {
+        p.catch(() => {
+          state.playing = false;
+          updateUI();
+          showToast("Could not play audio");
+        });
+      }
+    }
+
+    function playCurrentSelection() {
+      if (isBleConnected()) {
+        state.playing = true;
+        updateUI();
+        acquireWakeLock();
+        sendBleCommand(SPEAKER_PROTOCOL.encodeSelect(state.surahId, state.ayah));
+        return;
+      }
+      if (state.qari !== "none") {
+        startAudioPhase("arabic");
+      } else if (state.urdu !== "none") {
+        startAudioPhase("urdu");
+      } else {
+        state.playing = false;
+        updateUI();
+        showToast("Select Qari or Urdu in Settings");
+      }
+    }
+
+    function togglePlay() {
+      if (pendingAutoTimer) {
+        clearPendingAutoPlay();
+        playCurrentSelection();
+        return;
+      }
+      if (isBleConnected()) {
+        state.playing = !state.playing;
+        updateUI();
+        if (state.playing) acquireWakeLock();
+        sendBleCommand(state.playing ? SPEAKER_PROTOCOL.encodePlay() : SPEAKER_PROTOCOL.encodePause());
+        return;
+      }
+      if (state.playing) {
+        el.audio.pause();
+        state.playing = false;
+        updateUI();
+      } else {
+        const expected = getAudioUrl(state.surahId, state.ayah, state.phase);
+        if (expected && el.audio.src === expected && el.audio.currentTime > 0 && !el.audio.ended) {
+          state.playing = true;
+          updateUI();
+          acquireWakeLock();
+          el.audio.play().catch(() => playCurrentSelection());
+        } else {
+          playCurrentSelection();
+        }
+      }
+    }
+
+    function selectAndAutoPlay(surahId, ayahNum) {
+      clearPendingAutoPlay();
+      const s = getSurah(surahId);
+      state.surahId = s.id;
+      state.ayah = Math.max(1, Math.min(s.count, ayahNum));
+      save();
+      playCurrentSelection();
+    }
+
+    function goPrev() {
+      if (state.ayah > 1) {
+        selectAndAutoPlay(state.surahId, state.ayah - 1);
+      } else if (state.surahId > 1) {
+        const prev = getSurah(state.surahId - 1);
+        selectAndAutoPlay(prev.id, prev.count);
+      }
+      if (isBleConnected()) sendBleCommand(SPEAKER_PROTOCOL.encodePrev());
+    }
+
+    function goNext() {
+      const cur = getSurah(state.surahId);
+      if (state.ayah < cur.count) {
+        selectAndAutoPlay(state.surahId, state.ayah + 1);
+      } else if (state.surahId < 114) {
+        selectAndAutoPlay(state.surahId + 1, 1);
+      } else {
+        state.playing = false;
+        updateUI();
+      }
+      if (isBleConnected()) sendBleCommand(SPEAKER_PROTOCOL.encodeNext());
+    }
+
+    el.audio.addEventListener("ended", () => {
+      // Finish the Arabic -> Urdu pair before deciding whether to pause or advance
+      if (state.qari !== "none" && state.urdu !== "none" && state.phase === "arabic") {
+        startAudioPhase("urdu");
+        return;
+      }
+      if (state.pauseEveryAyah) {
+        state.playing = false;
+        el.audio.currentTime = 0;
+        updateUI();
+        return;
+      }
+      goNext();
+    });
+
+    // --- MEDIA SESSION API (Lock-screen & Notification Audio Controls) ---
+    function getActiveArtist() {
+      if (state.phase === "urdu") return "Shamshad Ali Khan";
+      const opt = Array.from(el.qariSelect.options).find(o => o.value === state.qari);
+      return opt && opt.value !== "none" ? opt.textContent : "Quran";
+    }
+
+    function updateMediaSession() {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        const s = getSurah(state.surahId);
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: `${s.id}. ${s.name} — Ayah ${state.ayah}`,
+          artist: getActiveArtist(),
+          album: "Quran"
+        });
+        navigator.mediaSession.playbackState = state.playing ? "playing" : "paused";
+      } catch (e) {}
+    }
+
+    function initMediaSessionHandlers() {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        navigator.mediaSession.setActionHandler("play", () => {
+          if (!state.playing) togglePlay();
+        });
+        navigator.mediaSession.setActionHandler("pause", () => {
+          if (state.playing) togglePlay();
+        });
+        navigator.mediaSession.setActionHandler("previoustrack", () => {
+          goPrev();
+        });
+        navigator.mediaSession.setActionHandler("nexttrack", () => {
+          goNext();
+        });
+        navigator.mediaSession.setActionHandler("stop", () => {
+          if (state.playing) togglePlay();
+        });
+      } catch (e) {}
+    }
+
+    el.audio.addEventListener("timeupdate", () => {
+      if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+      const d = el.audio.duration;
+      const t = el.audio.currentTime;
+      if (Number.isFinite(d) && d > 0 && Number.isFinite(t) && t >= 0 && t <= d) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: d,
+            playbackRate: el.audio.playbackRate || 1,
+            position: t
+          });
+        } catch (e) {}
+      }
+    });
+
+    el.audio.addEventListener("play", () => {
+      state.playing = true;
+      updateUI();
+      updateMediaSession();
+    });
+
+    el.audio.addEventListener("pause", () => {
+      if (!el.audio.ended && state.playing) {
+        state.playing = false;
+        updateUI();
+        updateMediaSession();
+      }
+    });
+
+    el.audio.addEventListener("error", () => {
+      if (state.playing) {
+        state.playing = false;
+        updateUI();
+        showToast("Audio unavailable");
+      }
+    });
+
+    // --- POPOVERS & SETTINGS ---
+    function syncPopoverToViewport() {
+      if (state.openMode !== "surah" && state.openMode !== "ayah") return;
+      if (window.visualViewport) {
+        const vv = window.visualViewport;
+        el.popover.style.top = (vv.offsetTop + 10) + "px";
+        el.popover.style.height = Math.max(180, vv.height - 20) + "px";
+        el.popover.style.bottom = "auto";
+      } else {
+        el.popover.style.top = "12px";
+        el.popover.style.bottom = "12px";
+        el.popover.style.height = "auto";
+      }
+    }
+
+    function openPopover(mode) {
+      el.settingsSheet.classList.add("hidden");
+      state.openMode = mode;
+      el.surahField.classList.toggle("open", mode === "surah");
+      el.ayahField.classList.toggle("open", mode === "ayah");
+      el.surahTrigger.setAttribute("aria-expanded", String(mode === "surah"));
+      el.ayahTrigger.setAttribute("aria-expanded", String(mode === "ayah"));
+
+      el.popSearch.value = "";
+      if (mode === "surah") {
+        el.popSearch.placeholder = "Search Surah";
+        el.popSearch.setAttribute("inputmode", "search");
+      } else {
+        el.popSearch.placeholder = "Type number";
+        el.popSearch.setAttribute("inputmode", "numeric");
+      }
+
+      el.backdrop.classList.remove("hidden");
+      el.popover.classList.remove("hidden");
+      syncPopoverToViewport();
+      renderPopoverList("");
+
+      setTimeout(() => {
+        el.popSearch.focus();
+        syncPopoverToViewport();
+      }, 40);
+
+      const sel = el.popList.querySelector(".selected");
+      if (sel) sel.scrollIntoView({ block: "center" });
+    }
+
+    function openSettings() {
+      el.popover.classList.add("hidden");
+      el.surahField.classList.remove("open");
+      el.ayahField.classList.remove("open");
+      state.openMode = "settings";
+      el.backdrop.classList.remove("hidden");
+      el.settingsSheet.classList.remove("hidden");
+    }
+
+    function closeAllModals() {
+      state.openMode = null;
+      el.surahField.classList.remove("open");
+      el.ayahField.classList.remove("open");
+      el.surahTrigger.setAttribute("aria-expanded", "false");
+      el.ayahTrigger.setAttribute("aria-expanded", "false");
+      el.backdrop.classList.add("hidden");
+      el.popover.classList.add("hidden");
+      el.settingsSheet.classList.add("hidden");
+      el.popSearch.blur();
+    }
+
+    function renderPopoverList(query) {
+      el.popList.innerHTML = "";
+      const frag = document.createDocumentFragment();
+
+      if (state.openMode === "surah") {
+        const ranked = SURAHS
+          .map(s => ({ surah: s, score: scoreSurah(s, query) }))
+          .filter(item => item.score > 0)
+          .sort((a, b) => b.score - a.score);
+
+        if (ranked.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "pop-empty";
+          empty.textContent = "No match";
+          el.popList.appendChild(empty);
+          return;
+        }
+
+        ranked.forEach(({ surah }) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pop-option" + (surah.id === state.surahId ? " selected" : "");
+          btn.setAttribute("role", "option");
+
+          const title = document.createElement("span");
+          title.className = "pop-opt-title";
+          title.textContent = `${surah.id}. ${surah.name}`;
+
+          btn.appendChild(title);
+          btn.addEventListener("click", () => {
+            clearPendingAutoPlay();
+            state.surahId = surah.id;
+            state.ayah = 1;
+            save();
+            updateUI();
+            openPopover("ayah");
+          });
+          frag.appendChild(btn);
+        });
+      } else if (state.openMode === "ayah") {
+        const s = getSurah(state.surahId);
+        const q = cleanRaw(query);
+        const matches = [];
+        for (let i = 1; i <= s.count; i++) {
+          if (!q || String(i).startsWith(q) || String(i).includes(q)) {
+            matches.push(i);
+          }
+        }
+        if (matches.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "pop-empty";
+          empty.textContent = "No match";
+          el.popList.appendChild(empty);
+          return;
+        }
+        matches.forEach(num => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pop-option" + (num === state.ayah ? " selected" : "");
+          btn.setAttribute("role", "option");
+
+          const title = document.createElement("span");
+          title.className = "pop-opt-title";
+          title.textContent = String(num);
+
+          btn.appendChild(title);
+          btn.addEventListener("click", () => {
+            scheduleAutoPlayAfterSelection(s.id, num);
+            closeAllModals();
+          });
+          frag.appendChild(btn);
+        });
+      }
+
+      el.popList.appendChild(frag);
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncPopoverToViewport);
+      window.visualViewport.addEventListener("scroll", syncPopoverToViewport);
+    }
+
+    el.surahTrigger.addEventListener("click", () => openPopover("surah"));
+    el.surahChevron.addEventListener("click", () => openPopover("surah"));
+    el.ayahTrigger.addEventListener("click", () => openPopover("ayah"));
+    el.ayahChevron.addEventListener("click", () => openPopover("ayah"));
+    el.popClose.addEventListener("click", closeAllModals);
+    el.settingsBtn.addEventListener("click", openSettings);
+    el.settingsClose.addEventListener("click", closeAllModals);
+    el.backdrop.addEventListener("click", closeAllModals);
+
+    el.popSearch.addEventListener("input", () => renderPopoverList(el.popSearch.value));
+    el.popSearch.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllModals();
+      else if (e.key === "Enter") {
+        const first = el.popList.querySelector(".pop-option");
+        if (first) first.click();
+      }
+    });
+
+    el.qariSelect.addEventListener("change", () => {
+      state.qari = el.qariSelect.value;
+      save();
+      if (state.playing && !isBleConnected()) playCurrentSelection();
+    });
+
+    el.urduSelect.addEventListener("change", () => {
+      state.urdu = el.urduSelect.value;
+      save();
+      if (state.playing && !isBleConnected()) playCurrentSelection();
+    });
+
+    el.pauseEveryToggle.addEventListener("click", () => {
+      state.pauseEveryAyah = !state.pauseEveryAyah;
+      save();
+      updateUI();
+    });
+
+    el.wakeToggle.addEventListener("click", () => {
+      state.keepScreenOn = !state.keepScreenOn;
+      save();
+      if (state.keepScreenOn) acquireWakeLock();
+      else releaseWakeLock();
+      updateUI();
+    });
+
+    el.btBtn.addEventListener("click", connectBluetooth);
+    el.playBtn.addEventListener("click", togglePlay);
+    el.prevBtn.addEventListener("click", goPrev);
+    el.nextBtn.addEventListener("click", goNext);
+
+    document.addEventListener("keydown", (e) => {
+      if (state.openMode) {
+        if (e.key === "Escape") closeAllModals();
+        return;
+      }
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === "ArrowLeft") goPrev();
+      else if (e.key === "ArrowRight") goNext();
+    });
+
+    load();
+    initMediaSessionHandlers();
+    updateUI();
+    updateBluetoothUI();
+    if (state.keepScreenOn) acquireWakeLock();
+  </script>
+</body>
+</html>
