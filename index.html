@@ -738,7 +738,8 @@
     </div>
   </div>
 
-  <audio id="quranAudio" preload="auto" playsinline></audio>
+  <audio id="quranAudioA" preload="auto" playsinline></audio>
+  <audio id="quranAudioB" preload="auto" playsinline></audio>
 
   <script>
     const SURAHS = [
@@ -1000,13 +1001,53 @@
       playBtn: document.getElementById("playBtn"),
       playIcon: document.getElementById("playIcon"),
       pauseIcon: document.getElementById("pauseIcon"),
-      audio: document.getElementById("quranAudio")
+      audioA: document.getElementById("quranAudioA"),
+      audioB: document.getElementById("quranAudioB")
     };
 
     let toastTimer = null;
     let pendingAutoTimer = null;
     let pendingTickTimer = null;
     let pendingSecondsLeft = 0;
+    let activeAudio = el.audioA;
+    let standbyAudio = el.audioB;
+    let preloadedUrl = null;
+
+    function computeNextTrack() {
+      // If Arabic+Urdu mode and currently on Arabic, next clip is Urdu of the SAME Ayah
+      if (state.qari !== "none" && state.urdu !== "none" && state.phase === "arabic") {
+        return { surahId: state.surahId, ayah: state.ayah, phase: "urdu" };
+      }
+      if (state.pauseEveryAyah) return null;
+      const cur = getSurah(state.surahId);
+      const nextPhase = state.qari !== "none" ? "arabic" : "urdu";
+      if (state.ayah < cur.count) {
+        return { surahId: state.surahId, ayah: state.ayah + 1, phase: nextPhase };
+      }
+      if (state.surahId < 114) {
+        return { surahId: state.surahId + 1, ayah: 1, phase: nextPhase };
+      }
+      return null;
+    }
+
+    function preloadNextClip() {
+      if (isBleConnected()) return;
+      const next = computeNextTrack();
+      if (!next) {
+        preloadedUrl = null;
+        return;
+      }
+      const url = getAudioUrl(next.surahId, next.ayah, next.phase);
+      if (!url || url === preloadedUrl) return;
+      preloadedUrl = url;
+      standbyAudio.src = url;
+      standbyAudio.load();
+    }
+
+    function stopAllAudio() {
+      el.audioA.pause();
+      el.audioB.pause();
+    }
 
     function clearPendingAutoPlay() {
       if (pendingAutoTimer) {
@@ -1026,8 +1067,8 @@
       state.surahId = s.id;
       state.ayah = Math.max(1, Math.min(s.count, ayahNum));
       state.phase = state.qari !== "none" ? "arabic" : "urdu";
-      el.audio.pause();
-      el.audio.currentTime = 0;
+      stopAllAudio();
+      activeAudio.currentTime = 0;
       state.playing = false;
       save();
       pendingSecondsLeft = 3;
@@ -1224,18 +1265,34 @@
         return;
       }
       state.phase = phase;
-      el.audio.src = url;
-      el.audio.load();
+
+      // Instant gapless swap when standbyAudio already preloaded this exact clip
+      if (preloadedUrl === url && standbyAudio.src === url) {
+        activeAudio.pause();
+        const oldActive = activeAudio;
+        activeAudio = standbyAudio;
+        standbyAudio = oldActive;
+        preloadedUrl = null;
+      } else {
+        stopAllAudio();
+        activeAudio.src = url;
+        activeAudio.load();
+      }
+
       state.playing = true;
       updateUI();
       acquireWakeLock();
-      const p = el.audio.play();
+      const p = activeAudio.play();
       if (p && typeof p.then === "function") {
-        p.catch(() => {
+        p.then(() => {
+          preloadNextClip();
+        }).catch(() => {
           state.playing = false;
           updateUI();
           showToast("Could not play audio");
         });
+      } else {
+        preloadNextClip();
       }
     }
 
@@ -1272,16 +1329,16 @@
         return;
       }
       if (state.playing) {
-        el.audio.pause();
+        activeAudio.pause();
         state.playing = false;
         updateUI();
       } else {
         const expected = getAudioUrl(state.surahId, state.ayah, state.phase);
-        if (expected && el.audio.src === expected && el.audio.currentTime > 0 && !el.audio.ended) {
+        if (expected && activeAudio.src === expected && activeAudio.currentTime > 0 && !activeAudio.ended) {
           state.playing = true;
           updateUI();
           acquireWakeLock();
-          el.audio.play().catch(() => playCurrentSelection());
+          activeAudio.play().then(() => preloadNextClip()).catch(() => playCurrentSelection());
         } else {
           playCurrentSelection();
         }
@@ -1320,20 +1377,63 @@
       if (isBleConnected()) sendBleCommand(SPEAKER_PROTOCOL.encodeNext());
     }
 
-    el.audio.addEventListener("ended", () => {
-      // Finish the Arabic -> Urdu pair before deciding whether to pause or advance
-      if (state.qari !== "none" && state.urdu !== "none" && state.phase === "arabic") {
-        startAudioPhase("urdu");
-        return;
-      }
-      if (state.pauseEveryAyah) {
-        state.playing = false;
-        el.audio.currentTime = 0;
+    function bindAudioEvents(audioEl) {
+      audioEl.addEventListener("ended", () => {
+        if (audioEl !== activeAudio) return;
+        if (state.qari !== "none" && state.urdu !== "none" && state.phase === "arabic") {
+          startAudioPhase("urdu");
+          return;
+        }
+        if (state.pauseEveryAyah) {
+          state.playing = false;
+          audioEl.currentTime = 0;
+          updateUI();
+          return;
+        }
+        goNext();
+      });
+
+      audioEl.addEventListener("timeupdate", () => {
+        if (audioEl !== activeAudio) return;
+        if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+        const d = audioEl.duration;
+        const t = audioEl.currentTime;
+        if (Number.isFinite(d) && d > 0 && Number.isFinite(t) && t >= 0 && t <= d) {
+          try {
+            navigator.mediaSession.setPositionState({
+              duration: d,
+              playbackRate: audioEl.playbackRate || 1,
+              position: t
+            });
+          } catch (e) {}
+        }
+      });
+
+      audioEl.addEventListener("play", () => {
+        if (audioEl !== activeAudio) return;
+        state.playing = true;
         updateUI();
-        return;
-      }
-      goNext();
-    });
+        updateMediaSession();
+      });
+
+      audioEl.addEventListener("pause", () => {
+        if (audioEl !== activeAudio) return;
+        if (!audioEl.ended && state.playing) {
+          state.playing = false;
+          updateUI();
+          updateMediaSession();
+        }
+      });
+
+      audioEl.addEventListener("error", () => {
+        if (audioEl !== activeAudio) return;
+        if (state.playing) {
+          state.playing = false;
+          updateUI();
+          showToast("Audio unavailable");
+        }
+      });
+    }
 
     // --- MEDIA SESSION API (Lock-screen & Notification Audio Controls) ---
     function getActiveArtist() {
@@ -1376,42 +1476,8 @@
       } catch (e) {}
     }
 
-    el.audio.addEventListener("timeupdate", () => {
-      if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
-      const d = el.audio.duration;
-      const t = el.audio.currentTime;
-      if (Number.isFinite(d) && d > 0 && Number.isFinite(t) && t >= 0 && t <= d) {
-        try {
-          navigator.mediaSession.setPositionState({
-            duration: d,
-            playbackRate: el.audio.playbackRate || 1,
-            position: t
-          });
-        } catch (e) {}
-      }
-    });
-
-    el.audio.addEventListener("play", () => {
-      state.playing = true;
-      updateUI();
-      updateMediaSession();
-    });
-
-    el.audio.addEventListener("pause", () => {
-      if (!el.audio.ended && state.playing) {
-        state.playing = false;
-        updateUI();
-        updateMediaSession();
-      }
-    });
-
-    el.audio.addEventListener("error", () => {
-      if (state.playing) {
-        state.playing = false;
-        updateUI();
-        showToast("Audio unavailable");
-      }
-    });
+    bindAudioEvents(el.audioA);
+    bindAudioEvents(el.audioB);
 
     // --- POPOVERS & SETTINGS ---
     function syncPopoverToViewport() {
