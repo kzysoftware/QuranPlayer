@@ -25,6 +25,69 @@
       --radius-md: 14px;
     }
 
+    /* True-black AMOLED battery saver: OLED pixels off, zero GPU blur/shadows */
+    body.amoled {
+      --bg: #000000;
+      --glass: #000000;
+      --glass-strong: #000000;
+      --glass-pressed: #0A0A0C;
+      --ink: #B4B4BC;
+      --ink-secondary: #7E7E87;
+      --ink-tertiary: #5C5C64;
+      --line: rgba(255, 255, 255, 0.14);
+      --line-strong: rgba(255, 255, 255, 0.22);
+      --shadow-soft: none;
+      --shadow-pop: none;
+      background-image: none;
+    }
+
+    body.amoled .icon-btn,
+    body.amoled .combobox-input,
+    body.amoled .track-icon-btn,
+    body.amoled .play-box,
+    body.amoled .dropdown-popover,
+    body.amoled .settings-sheet {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    body.amoled .icon-btn.connected {
+      background: #1C1C20;
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #D4D4DC;
+    }
+
+    body.amoled .play-box.playing {
+      background: #08080A;
+      border-color: rgba(255, 255, 255, 0.26);
+      box-shadow: none;
+    }
+
+    body.amoled .pop-search,
+    body.amoled .setting-select,
+    body.amoled .setting-row {
+      background: #08080A;
+    }
+
+    body.amoled .pop-close {
+      background: #0E0E10;
+      color: var(--ink);
+    }
+
+    body.amoled .toggle-btn {
+      background: #000000;
+    }
+
+    body.amoled .toggle-btn[aria-checked="true"] {
+      background: #2C2C32;
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    body.amoled .toggle-btn[aria-checked="true"] .toggle-knob {
+      background: #D4D4DC;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -52,13 +115,23 @@
       display: flex;
       flex-direction: column;
       width: 100%;
-      max-width: 680px;
       height: 100vh;
       height: 100dvh;
-      margin: 0 auto;
-      padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+      margin: 0;
+      padding: 12px 0 0;
       gap: 12px;
       overflow: hidden;
+    }
+
+    .top-wrap {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
     }
 
     /* Compact Header */
@@ -256,8 +329,13 @@
       flex: 1 1 auto;
       min-height: 200px;
       width: 100%;
-      border-radius: var(--radius-xl);
+      margin: 0;
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
       border: 1px solid var(--line-strong);
+      border-left: none;
+      border-right: none;
+      border-bottom: none;
+      padding-bottom: env(safe-area-inset-bottom);
       background: var(--glass-strong);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
@@ -268,6 +346,7 @@
       justify-content: center;
       position: relative;
       overflow: hidden;
+      touch-action: pan-y;
       box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.95);
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
     }
@@ -334,6 +413,20 @@
       font-family: inherit;
       font-size: 1.1rem;
       font-weight: 500;
+    }
+
+    .pop-search.hidden,
+    .pop-title.hidden {
+      display: none;
+    }
+
+    .pop-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0 6px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--ink);
     }
 
     .pop-search:focus {
@@ -584,6 +677,7 @@
   <div id="backdrop" class="backdrop hidden"></div>
 
   <div class="app">
+    <div class="top-wrap">
     <header class="header">
       <div class="wordmark">
         <span>Quran</span>
@@ -662,6 +756,7 @@
         </svg>
       </button>
     </nav>
+    </div>
 
     <!-- Expansive Boxed Minimalist Play / Pause Pad (fills all remaining height) -->
     <button id="playBtn" type="button" class="play-box" aria-label="Play" title="Play / Pause">
@@ -678,6 +773,7 @@
   <div id="popover" class="dropdown-popover hidden" role="dialog" aria-modal="true" aria-label="Select">
     <div class="pop-header">
       <input id="popSearch" type="search" class="pop-search" placeholder="Search Surah" autocomplete="off" />
+      <span id="popTitle" class="pop-title hidden">Ayah</span>
       <button id="popClose" type="button" class="pop-close" aria-label="Close">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 6L6 18M6 6l12 12"/>
@@ -732,6 +828,13 @@
       <div class="setting-row">
         <span class="setting-row-title">Keep screen on</span>
         <button id="wakeToggle" type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Keep screen on">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-row-title">AMOLED battery mode</span>
+        <button id="amoledToggle" type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="AMOLED battery mode">
           <span class="toggle-knob"></span>
         </button>
       </div>
@@ -969,6 +1072,7 @@
       urdu: "none",
       pauseEveryAyah: false,
       keepScreenOn: false,
+      amoled: false,
       wakeLock: null,
       bleDevice: null,
       bleChar: null
@@ -985,6 +1089,7 @@
       urduSelect: document.getElementById("urduSelect"),
       pauseEveryToggle: document.getElementById("pauseEveryToggle"),
       wakeToggle: document.getElementById("wakeToggle"),
+      amoledToggle: document.getElementById("amoledToggle"),
       surahField: document.getElementById("surahField"),
       ayahField: document.getElementById("ayahField"),
       surahTrigger: document.getElementById("surahTrigger"),
@@ -993,6 +1098,7 @@
       ayahChevron: document.getElementById("ayahChevron"),
       popover: document.getElementById("popover"),
       popSearch: document.getElementById("popSearch"),
+      popTitle: document.getElementById("popTitle"),
       popClose: document.getElementById("popClose"),
       popList: document.getElementById("popList"),
       prevBtn: document.getElementById("prevBtn"),
@@ -1118,7 +1224,8 @@
           qari: state.qari,
           urdu: state.urdu,
           pauseEveryAyah: state.pauseEveryAyah,
-          keepScreenOn: state.keepScreenOn
+          keepScreenOn: state.keepScreenOn,
+          amoled: state.amoled
         }));
       } catch (e) {}
     }
@@ -1141,6 +1248,7 @@
         }
         if (d && typeof d.pauseEveryAyah === "boolean") state.pauseEveryAyah = d.pauseEveryAyah;
         if (d && typeof d.keepScreenOn === "boolean") state.keepScreenOn = d.keepScreenOn;
+        if (d && typeof d.amoled === "boolean") state.amoled = d.amoled;
       } catch (e) {}
     }
 
@@ -1177,6 +1285,8 @@
       el.urduSelect.value = state.urdu;
       el.pauseEveryToggle.setAttribute("aria-checked", String(state.pauseEveryAyah));
       el.wakeToggle.setAttribute("aria-checked", String(state.keepScreenOn));
+      el.amoledToggle.setAttribute("aria-checked", String(state.amoled));
+      document.body.classList.toggle("amoled", state.amoled);
 
       el.prevBtn.disabled = (s.id === 1 && state.ayah === 1);
       el.nextBtn.disabled = (s.id === 114 && state.ayah === s.count);
@@ -1504,22 +1614,20 @@
 
       el.popSearch.value = "";
       if (mode === "surah") {
+        el.popSearch.classList.remove("hidden");
+        el.popTitle.classList.add("hidden");
         el.popSearch.placeholder = "Search Surah";
         el.popSearch.setAttribute("inputmode", "search");
       } else {
-        el.popSearch.placeholder = "Type number";
-        el.popSearch.setAttribute("inputmode", "numeric");
+        el.popSearch.classList.add("hidden");
+        el.popTitle.classList.remove("hidden");
+        el.popTitle.textContent = "Ayah";
       }
 
       el.backdrop.classList.remove("hidden");
       el.popover.classList.remove("hidden");
       syncPopoverToViewport();
       renderPopoverList("");
-
-      setTimeout(() => {
-        el.popSearch.focus();
-        syncPopoverToViewport();
-      }, 40);
 
       const sel = el.popList.querySelector(".selected");
       if (sel) sel.scrollIntoView({ block: "center" });
@@ -1637,6 +1745,7 @@
     el.settingsClose.addEventListener("click", closeAllModals);
     el.backdrop.addEventListener("click", closeAllModals);
 
+    el.popSearch.addEventListener("focus", () => setTimeout(syncPopoverToViewport, 80));
     el.popSearch.addEventListener("input", () => renderPopoverList(el.popSearch.value));
     el.popSearch.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeAllModals();
@@ -1672,8 +1781,52 @@
       updateUI();
     });
 
+    el.amoledToggle.addEventListener("click", () => {
+      state.amoled = !state.amoled;
+      save();
+      updateUI();
+    });
+
     el.btBtn.addEventListener("click", connectBluetooth);
-    el.playBtn.addEventListener("click", togglePlay);
+    let ignorePlayClickUntil = 0;
+    let edgeTouch = null;
+
+    el.playBtn.addEventListener("click", () => {
+      if (Date.now() < ignorePlayClickUntil) return;
+      togglePlay();
+    });
+
+    document.addEventListener("touchstart", (e) => {
+      if (state.openMode || !e.touches || e.touches.length !== 1) {
+        edgeTouch = null;
+        return;
+      }
+      const t = e.touches[0];
+      const w = window.innerWidth;
+      const fromLeft = t.clientX <= 44;
+      const fromRight = t.clientX >= w - 44;
+      if (fromLeft || fromRight) {
+        edgeTouch = { x: t.clientX, y: t.clientY, side: fromLeft ? "left" : "right" };
+      } else {
+        edgeTouch = null;
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchend", (e) => {
+      if (!edgeTouch || state.openMode || !e.changedTouches || e.changedTouches.length !== 1) {
+        edgeTouch = null;
+        return;
+      }
+      const t = e.changedTouches[0];
+      const dx = t.clientX - edgeTouch.x;
+      const dy = t.clientY - edgeTouch.y;
+      const inward = (edgeTouch.side === "left" && dx > 36) || (edgeTouch.side === "right" && dx < -36);
+      edgeTouch = null;
+      if (inward && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        ignorePlayClickUntil = Date.now() + 450;
+        togglePlay();
+      }
+    }, { passive: true });
     el.prevBtn.addEventListener("click", goPrev);
     el.nextBtn.addEventListener("click", goNext);
 
