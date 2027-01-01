@@ -838,6 +838,13 @@
           <span class="toggle-knob"></span>
         </button>
       </div>
+
+      <div class="setting-row">
+        <span class="setting-row-title">Full screen</span>
+        <button id="fullscreenToggle" type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Full screen">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1090,6 +1097,7 @@
       pauseEveryToggle: document.getElementById("pauseEveryToggle"),
       wakeToggle: document.getElementById("wakeToggle"),
       amoledToggle: document.getElementById("amoledToggle"),
+      fullscreenToggle: document.getElementById("fullscreenToggle"),
       surahField: document.getElementById("surahField"),
       ayahField: document.getElementById("ayahField"),
       surahTrigger: document.getElementById("surahTrigger"),
@@ -1786,6 +1794,34 @@
       save();
       updateUI();
     });
+
+    function isFullscreenActive() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function syncFullscreenToggle() {
+      if (el.fullscreenToggle) {
+        el.fullscreenToggle.setAttribute("aria-checked", String(isFullscreenActive()));
+      }
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (isFullscreenActive()) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+        } else {
+          const root = document.documentElement;
+          if (root.requestFullscreen) await root.requestFullscreen();
+          else if (root.webkitRequestFullscreen) await root.webkitRequestFullscreen();
+        }
+      } catch (e) {}
+      syncFullscreenToggle();
+    }
+
+    el.fullscreenToggle.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", syncFullscreenToggle);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenToggle);
 
     el.btBtn.addEventListener("click", connectBluetooth);
     let ignorePlayClickUntil = 0;
