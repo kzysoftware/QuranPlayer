@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Quran</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Quran" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -809,6 +815,8 @@
           <option value="Alafasy_128kbps">Mishary Rashid Alafasy</option>
           <option value="MaherAlMuaiqly128kbps">Maher Al-Muaiqly</option>
           <option value="Abdurrahmaan_As-Sudais_192kbps">Abdur-Rahman As-Sudais</option>
+          <option value="Ayman_Sowaid_64kbps">Dr. Ayman Sowaid</option>
+          <option value="Hudhaify_128kbps">Ali Al-Hudhaify</option>
         </select>
       </div>
 
@@ -818,6 +826,13 @@
           <option value="none">None</option>
           <option value="translations/urdu_shamshad_ali_khan_46kbps">Shamshad Ali Khan</option>
         </select>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-row-title">Pause after Arabic Ayah</span>
+        <button id="pauseArabicToggle" type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Pause after Arabic Ayah">
+          <span class="toggle-knob"></span>
+        </button>
       </div>
 
       <div class="setting-row">
@@ -1082,6 +1097,7 @@
       openMode: null,
       qari: "Abdul_Basit_Mujawwad_128kbps",
       urdu: "none",
+      pauseAfterArabic: false,
       pauseEveryAyah: false,
       keepScreenOn: false,
       amoled: false,
@@ -1099,6 +1115,7 @@
       settingsClose: document.getElementById("settingsClose"),
       qariSelect: document.getElementById("qariSelect"),
       urduSelect: document.getElementById("urduSelect"),
+      pauseArabicToggle: document.getElementById("pauseArabicToggle"),
       pauseEveryToggle: document.getElementById("pauseEveryToggle"),
       wakeToggle: document.getElementById("wakeToggle"),
       amoledToggle: document.getElementById("amoledToggle"),
@@ -1139,7 +1156,7 @@
       if (state.qari !== "none" && state.urdu !== "none" && state.phase === "arabic") {
         return { surahId: state.surahId, ayah: state.ayah, phase: "urdu" };
       }
-      if (state.pauseEveryAyah) return null;
+      // Always compute the next clip so standbyAudio preloads even when auto-pause is enabled
       const cur = getSurah(state.surahId);
       const nextPhase = state.qari !== "none" ? "arabic" : "urdu";
       if (state.ayah < cur.count) {
@@ -1238,6 +1255,7 @@
           ayah: state.ayah,
           qari: state.qari,
           urdu: state.urdu,
+          pauseAfterArabic: state.pauseAfterArabic,
           pauseEveryAyah: state.pauseEveryAyah,
           keepScreenOn: state.keepScreenOn,
           amoled: state.amoled
@@ -1261,6 +1279,7 @@
         if (d && typeof d.urdu === "string" && Array.from(el.urduSelect.options).some(o => o.value === d.urdu)) {
           state.urdu = d.urdu;
         }
+        if (d && typeof d.pauseAfterArabic === "boolean") state.pauseAfterArabic = d.pauseAfterArabic;
         if (d && typeof d.pauseEveryAyah === "boolean") state.pauseEveryAyah = d.pauseEveryAyah;
         if (d && typeof d.keepScreenOn === "boolean") state.keepScreenOn = d.keepScreenOn;
         if (d && typeof d.amoled === "boolean") state.amoled = d.amoled;
@@ -1298,6 +1317,7 @@
       el.ayahTrigger.value = String(state.ayah);
       el.qariSelect.value = state.qari;
       el.urduSelect.value = state.urdu;
+      el.pauseArabicToggle.setAttribute("aria-checked", String(state.pauseAfterArabic));
       el.pauseEveryToggle.setAttribute("aria-checked", String(state.pauseEveryAyah));
       el.wakeToggle.setAttribute("aria-checked", String(state.keepScreenOn));
       el.amoledToggle.setAttribute("aria-checked", String(state.amoled));
@@ -1459,11 +1479,11 @@
         updateUI();
       } else {
         const expected = getAudioUrl(state.surahId, state.ayah, state.phase);
-        if (expected && activeAudio.src === expected && activeAudio.currentTime > 0 && !activeAudio.ended) {
+        if (expected && activeAudio.src === expected && !activeAudio.ended) {
           state.playing = true;
           updateUI();
           acquireWakeLock();
-          activeAudio.play().then(() => preloadNextClip()).catch(() => playCurrentSelection());
+          activeAudio.play().then(() => preloadNextClip()).catch(() => startAudioPhase(state.phase));
         } else {
           playCurrentSelection();
         }
@@ -1502,17 +1522,63 @@
       if (isBleConnected()) sendBleCommand(SPEAKER_PROTOCOL.encodeNext());
     }
 
+    function loadClipAndPause(surahId, ayah, phase) {
+      state.surahId = surahId;
+      state.ayah = ayah;
+      state.phase = phase;
+      state.playing = false;
+      save();
+
+      const url = getAudioUrl(surahId, ayah, phase);
+      if (url) {
+        if (preloadedUrl === url && standbyAudio.src === url) {
+          activeAudio.pause();
+          const oldActive = activeAudio;
+          activeAudio = standbyAudio;
+          standbyAudio = oldActive;
+          preloadedUrl = null;
+          try { activeAudio.currentTime = 0; } catch (e) {}
+          activeAudio.pause();
+        } else {
+          stopAllAudio();
+          activeAudio.src = url;
+          activeAudio.load();
+        }
+      } else {
+        stopAllAudio();
+      }
+      updateUI();
+      updateMediaSession();
+    }
+
     function bindAudioEvents(audioEl) {
       audioEl.addEventListener("ended", () => {
         if (audioEl !== activeAudio) return;
-        if (state.qari !== "none" && state.urdu !== "none" && state.phase === "arabic") {
+        const hasArabic = state.qari !== "none";
+        const hasUrdu = state.urdu !== "none";
+
+        // Arabic just completed while Urdu is also enabled
+        if (hasArabic && hasUrdu && state.phase === "arabic") {
+          if (state.pauseAfterArabic) {
+            loadClipAndPause(state.surahId, state.ayah, "urdu");
+            return;
+          }
           startAudioPhase("urdu");
           return;
         }
-        if (state.pauseEveryAyah) {
-          state.playing = false;
-          audioEl.currentTime = 0;
-          updateUI();
+
+        // End of Arabic-only clip or end of Urdu clip: check pause toggles
+        const shouldPause = state.pauseEveryAyah || (state.phase === "arabic" && !hasUrdu && state.pauseAfterArabic);
+        if (shouldPause) {
+          const next = computeNextTrack();
+          if (next) {
+            loadClipAndPause(next.surahId, next.ayah, next.phase);
+          } else {
+            state.playing = false;
+            try { audioEl.currentTime = 0; } catch (e) {}
+            updateUI();
+            updateMediaSession();
+          }
           return;
         }
         goNext();
@@ -1782,6 +1848,12 @@
       if (state.playing && !isBleConnected()) playCurrentSelection();
     });
 
+    el.pauseArabicToggle.addEventListener("click", () => {
+      state.pauseAfterArabic = !state.pauseAfterArabic;
+      save();
+      updateUI();
+    });
+
     el.pauseEveryToggle.addEventListener("click", () => {
       state.pauseEveryAyah = !state.pauseEveryAyah;
       save();
@@ -1905,6 +1977,12 @@
     updateUI();
     updateBluetoothUI();
     if (state.keepScreenOn) acquireWakeLock();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
