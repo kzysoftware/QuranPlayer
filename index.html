@@ -683,11 +683,13 @@
         <span>Quran</span>
       </div>
       <div class="header-actions">
-        <button id="btBtn" type="button" class="icon-btn" aria-label="Bluetooth" title="Bluetooth">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/>
+        <button id="fsBtn" type="button" class="icon-btn" aria-label="Full screen" title="Full screen" aria-pressed="false">
+          <svg id="fsEnterIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
           </svg>
-          <span class="bt-dot" aria-hidden="true"></span>
+          <svg id="fsExitIcon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+          </svg>
         </button>
 
         <button id="settingsBtn" type="button" class="icon-btn" aria-label="Settings" title="Settings">
@@ -840,9 +842,12 @@
       </div>
 
       <div class="setting-row">
-        <span class="setting-row-title">Full screen</span>
-        <button id="fullscreenToggle" type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Full screen">
-          <span class="toggle-knob"></span>
+        <span class="setting-row-title">Bluetooth</span>
+        <button id="btBtn" type="button" class="icon-btn" aria-label="Bluetooth" title="Bluetooth" style="width:42px;height:42px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/>
+          </svg>
+          <span class="bt-dot" aria-hidden="true"></span>
         </button>
       </div>
     </div>
@@ -1097,7 +1102,9 @@
       pauseEveryToggle: document.getElementById("pauseEveryToggle"),
       wakeToggle: document.getElementById("wakeToggle"),
       amoledToggle: document.getElementById("amoledToggle"),
-      fullscreenToggle: document.getElementById("fullscreenToggle"),
+      fsBtn: document.getElementById("fsBtn"),
+      fsEnterIcon: document.getElementById("fsEnterIcon"),
+      fsExitIcon: document.getElementById("fsExitIcon"),
       surahField: document.getElementById("surahField"),
       ayahField: document.getElementById("ayahField"),
       surahTrigger: document.getElementById("surahTrigger"),
@@ -1799,10 +1806,15 @@
       return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
     }
 
-    function syncFullscreenToggle() {
-      if (el.fullscreenToggle) {
-        el.fullscreenToggle.setAttribute("aria-checked", String(isFullscreenActive()));
+    function syncFullscreenUI() {
+      const active = isFullscreenActive();
+      if (el.fsBtn) {
+        el.fsBtn.setAttribute("aria-pressed", String(active));
+        el.fsBtn.setAttribute("aria-label", active ? "Exit full screen" : "Full screen");
+        el.fsBtn.setAttribute("title", active ? "Exit full screen" : "Full screen");
       }
+      if (el.fsEnterIcon) el.fsEnterIcon.classList.toggle("hidden", active);
+      if (el.fsExitIcon) el.fsExitIcon.classList.toggle("hidden", !active);
     }
 
     async function toggleFullscreen() {
@@ -1816,21 +1828,25 @@
           else if (root.webkitRequestFullscreen) await root.webkitRequestFullscreen();
         }
       } catch (e) {}
-      syncFullscreenToggle();
+      syncFullscreenUI();
     }
 
-    el.fullscreenToggle.addEventListener("click", toggleFullscreen);
-    document.addEventListener("fullscreenchange", syncFullscreenToggle);
-    document.addEventListener("webkitfullscreenchange", syncFullscreenToggle);
+    el.fsBtn.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", syncFullscreenUI);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
 
     el.btBtn.addEventListener("click", connectBluetooth);
-    let ignorePlayClickUntil = 0;
+    let ignoreClickAfterSwipeUntil = 0;
     let edgeTouch = null;
 
-    el.playBtn.addEventListener("click", () => {
-      if (Date.now() < ignorePlayClickUntil) return;
-      togglePlay();
-    });
+    document.addEventListener("click", (e) => {
+      if (Date.now() < ignoreClickAfterSwipeUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    el.playBtn.addEventListener("click", togglePlay);
 
     document.addEventListener("touchstart", (e) => {
       if (state.openMode || !e.touches || e.touches.length !== 1) {
@@ -1839,13 +1855,18 @@
       }
       const t = e.touches[0];
       const w = window.innerWidth;
-      const fromLeft = t.clientX <= 44;
-      const fromRight = t.clientX >= w - 44;
+      const edgeZone = Math.max(48, Math.min(64, Math.round(w * 0.14)));
+      const fromLeft = t.clientX <= edgeZone;
+      const fromRight = t.clientX >= w - edgeZone;
       if (fromLeft || fromRight) {
         edgeTouch = { x: t.clientX, y: t.clientY, side: fromLeft ? "left" : "right" };
       } else {
         edgeTouch = null;
       }
+    }, { passive: true });
+
+    document.addEventListener("touchcancel", () => {
+      edgeTouch = null;
     }, { passive: true });
 
     document.addEventListener("touchend", (e) => {
@@ -1856,10 +1877,11 @@
       const t = e.changedTouches[0];
       const dx = t.clientX - edgeTouch.x;
       const dy = t.clientY - edgeTouch.y;
-      const inward = (edgeTouch.side === "left" && dx > 36) || (edgeTouch.side === "right" && dx < -36);
+      const inwardDist = edgeTouch.side === "left" ? dx : -dx;
       edgeTouch = null;
-      if (inward && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        ignorePlayClickUntil = Date.now() + 450;
+      // Accept straight horizontal and diagonal/inclined inward swipes (~up to 66 deg from horizontal)
+      if (inwardDist >= 36 && inwardDist >= Math.abs(dy) * 0.45) {
+        ignoreClickAfterSwipeUntil = Date.now() + 450;
         togglePlay();
       }
     }, { passive: true });
