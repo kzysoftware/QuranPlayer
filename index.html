@@ -2000,11 +2000,8 @@
       const edgeZone = Math.max(48, Math.min(64, Math.round(w * 0.14)));
       const fromLeft = t.clientX <= edgeZone;
       const fromRight = t.clientX >= w - edgeZone;
-      if (fromLeft || fromRight) {
-        edgeTouch = { x: t.clientX, y: t.clientY, side: fromLeft ? "left" : "right" };
-      } else {
-        edgeTouch = null;
-      }
+      const side = fromLeft ? "left" : (fromRight ? "right" : "middle");
+      edgeTouch = { x: t.clientX, y: t.clientY, side, w, edgeZone };
     }, { passive: true });
 
     document.addEventListener("touchcancel", () => {
@@ -2019,12 +2016,30 @@
       const t = e.changedTouches[0];
       const dx = t.clientX - edgeTouch.x;
       const dy = t.clientY - edgeTouch.y;
-      const inwardDist = edgeTouch.side === "left" ? dx : -dx;
+      const { side, w } = edgeTouch;
       edgeTouch = null;
-      // Accept straight horizontal and diagonal/inclined inward swipes (~up to 66 deg from horizontal)
-      if (inwardDist >= 36 && inwardDist >= Math.abs(dy) * 0.45) {
+
+      // Accept straight horizontal and diagonal/inclined swipes (~up to 66 deg from horizontal)
+      const angleOk = Math.abs(dx) >= Math.abs(dy) * 0.45;
+      if (!angleOk) return;
+
+      // Swipe IN from left or right edge -> Play / Pause
+      if (side === "left" && dx >= 36) {
         ignoreClickAfterSwipeUntil = Date.now() + 450;
         togglePlay();
+        return;
+      }
+      if (side === "right" && -dx >= 36) {
+        ignoreClickAfterSwipeUntil = Date.now() + 450;
+        togglePlay();
+        return;
+      }
+
+      // Swipe OUT toward the left edge only -> Replay
+      const leftExitZone = Math.max(72, Math.round(w * 0.25));
+      if (side !== "right" && -dx >= 36 && t.clientX <= leftExitZone) {
+        ignoreClickAfterSwipeUntil = Date.now() + 450;
+        replayLastOrCurrent();
       }
     }, { passive: true });
     function replayLastOrCurrent() {
