@@ -50,6 +50,7 @@
     body.amoled .icon-btn,
     body.amoled .combobox-input,
     body.amoled .track-icon-btn,
+    body.amoled .replay-btn,
     body.amoled .play-box,
     body.amoled .dropdown-popover,
     body.amoled .settings-sheet {
@@ -323,11 +324,54 @@
       cursor: not-allowed;
     }
 
+    .track-center {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .replay-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(17, 18, 22, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      transition: background 0.14s, transform 0.1s;
+    }
+
+    .replay-btn:active {
+      background: var(--glass-pressed);
+      transform: scale(0.92);
+    }
+
     .track-status {
       font-size: 0.88rem;
       font-weight: 500;
       letter-spacing: 0.04em;
       color: var(--ink-tertiary);
+    }
+
+    .trans-icon {
+      width: 16px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-tertiary);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .trans-icon.is-active {
+      opacity: 1;
     }
 
     /* Giant Boxed Play / Pause Pad — expands to fill ALL remaining vertical space */
@@ -756,7 +800,25 @@
         </svg>
       </button>
 
-      <span id="trackStatus" class="track-status">1:1</span>
+      <div class="track-center">
+        <button id="replayBtn" type="button" class="replay-btn" aria-label="Replay" title="Replay">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <span id="trackStatus" class="track-status">1:1</span>
+        <span id="transIcon" class="trans-icon" aria-label="Translation playing" title="Translation">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 8l6 6"/>
+            <path d="M4 14l6-6 2-3"/>
+            <path d="M2 5h12"/>
+            <path d="M7 2h1"/>
+            <path d="M22 22l-5-10-5 10"/>
+            <path d="M14 18h6"/>
+          </svg>
+        </span>
+      </div>
 
       <button id="nextBtn" type="button" class="track-icon-btn" aria-label="Next Ayah" title="Next">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1135,7 +1197,9 @@
       popList: document.getElementById("popList"),
       prevBtn: document.getElementById("prevBtn"),
       nextBtn: document.getElementById("nextBtn"),
+      replayBtn: document.getElementById("replayBtn"),
       trackStatus: document.getElementById("trackStatus"),
+      transIcon: document.getElementById("transIcon"),
       playBtn: document.getElementById("playBtn"),
       playIcon: document.getElementById("playIcon"),
       pauseIcon: document.getElementById("pauseIcon"),
@@ -1150,6 +1214,7 @@
     let activeAudio = el.audioA;
     let standbyAudio = el.audioB;
     let preloadedUrl = null;
+    let lastPlayed = null;
 
     function computeNextTrack() {
       // If Arabic+Urdu mode and currently on Arabic, next clip is Urdu of the SAME Ayah
@@ -1326,6 +1391,9 @@
       el.prevBtn.disabled = (s.id === 1 && state.ayah === 1);
       el.nextBtn.disabled = (s.id === 114 && state.ayah === s.count);
       el.trackStatus.textContent = pendingSecondsLeft > 0 ? `${s.id}:${state.ayah} • ${pendingSecondsLeft}s` : `${s.id}:${state.ayah}`;
+      if (el.transIcon) {
+        el.transIcon.classList.toggle("is-active", Boolean(state.playing && state.phase === "urdu"));
+      }
 
       el.playBtn.classList.toggle("playing", state.playing);
       el.playBtn.setAttribute("aria-label", state.playing ? "Pause" : "Play");
@@ -1410,6 +1478,7 @@
         return;
       }
       state.phase = phase;
+      lastPlayed = { surahId: state.surahId, ayah: state.ayah, phase: state.phase };
 
       // Instant gapless swap when standbyAudio already preloaded this exact clip
       if (preloadedUrl === url && standbyAudio.src === url) {
@@ -1480,6 +1549,7 @@
       } else {
         const expected = getAudioUrl(state.surahId, state.ayah, state.phase);
         if (expected && activeAudio.src === expected && !activeAudio.ended) {
+          lastPlayed = { surahId: state.surahId, ayah: state.ayah, phase: state.phase };
           state.playing = true;
           updateUI();
           acquireWakeLock();
@@ -1957,6 +2027,37 @@
         togglePlay();
       }
     }, { passive: true });
+    function replayLastOrCurrent() {
+      clearPendingAutoPlay();
+      if (isBleConnected()) {
+        state.playing = true;
+        updateUI();
+        acquireWakeLock();
+        sendBleCommand(SPEAKER_PROTOCOL.encodeSelect(state.surahId, state.ayah));
+        return;
+      }
+      if (state.playing) {
+        const currentUrl = getAudioUrl(state.surahId, state.ayah, state.phase);
+        if (currentUrl && activeAudio.src === currentUrl) {
+          try { activeAudio.currentTime = 0; } catch (e) {}
+          activeAudio.play().then(() => preloadNextClip()).catch(() => startAudioPhase(state.phase));
+          return;
+        }
+        startAudioPhase(state.phase);
+        return;
+      }
+      if (lastPlayed) {
+        const target = lastPlayed;
+        state.surahId = target.surahId;
+        state.ayah = target.ayah;
+        save();
+        startAudioPhase(target.phase);
+        return;
+      }
+      playCurrentSelection();
+    }
+
+    el.replayBtn.addEventListener("click", replayLastOrCurrent);
     el.prevBtn.addEventListener("click", goPrev);
     el.nextBtn.addEventListener("click", goNext);
 
